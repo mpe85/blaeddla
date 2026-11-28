@@ -157,6 +157,7 @@ fn centered_coord(index: usize, count: usize) -> f32 {
 
 // Appends a dedicated page containing the Bill of Materials (BOM).
 fn write_bom_page(writer: &mut impl Write) -> io::Result<()> {
+    writeln!(writer, "0 !LPUB BOM CONSTRAIN LOCAL SQUARE")?;
     writeln!(writer, "0 !LPUB INSERT PAGE")?;
     writeln!(writer, "0 !LPUB INSERT BOM")?;
     writeln!(writer, "0 STEP")
