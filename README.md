@@ -1,5 +1,9 @@
 # blaeddla
 
+[![CI](https://github.com/mpe85/blaeddla/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mpe85/blaeddla/actions/workflows/ci.yml)
+[![Crates.io](https://img.shields.io/crates/v/blaeddla.svg)](https://crates.io/crates/blaeddla)
+[![License: Apache-2.0 OR MIT](https://img.shields.io/crates/l/blaeddla.svg)](#license)
+
 CLI tool in Rust to generate tile mosaics from images and export LDraw (`.ldr`) building instructions.
 
 ## Features
