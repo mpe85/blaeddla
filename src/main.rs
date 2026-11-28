@@ -26,6 +26,10 @@ fn main() -> Result<()> {
     // Build tile stock from CLI color specifications (or default to all colors)
     let mut inventory = Inventory::from(&args);
 
+    if args.verbose {
+        eprintln!("{inventory}");
+    }
+
     // Load and resize the input image to the target mosaic grid dimensions
     let original_image = open_image(&args.input)?;
     println!("Loaded input image '{}'.", args.input.display());

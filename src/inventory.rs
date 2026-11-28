@@ -2,6 +2,8 @@ use crate::cli::Args;
 use crate::color::{COLORS, Color, ColorParseError};
 use palette::Oklab;
 use palette::color_difference::EuclideanDistance;
+use std::fmt;
+use std::fmt::{Display, Formatter};
 use std::num::ParseIntError;
 use std::str::FromStr;
 use thiserror::Error;
@@ -95,6 +97,15 @@ impl FromStr for Stock {
     }
 }
 
+impl Display for Stock {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            Stock::Limited(count) => write!(f, "{count}"),
+            Stock::Unlimited => write!(f, "unlimited"),
+        }
+    }
+}
+
 /// Pairs a [`Color`] with its [`Stock`] availability.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ColorStock {
@@ -120,6 +131,12 @@ impl FromStr for ColorStock {
                 stock: Stock::Unlimited,
             }),
         }
+    }
+}
+
+impl Display for ColorStock {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: {}", self.color.name, self.stock)
     }
 }
 
@@ -214,6 +231,25 @@ impl From<&Args> for Inventory {
                 })
                 .collect(),
         }
+    }
+}
+
+impl Display for Inventory {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        if self.stocks.is_empty() {
+            return write!(f, "Inventory (0 colors): <empty>");
+        }
+
+        let summary = match self.total_available() {
+            Some(total) => format!("{total} tiles"),
+            None => "unlimited tiles".to_string(),
+        };
+
+        writeln!(f, "Inventory ({} colors, {summary}):", self.stocks.len())?;
+        for entry in &self.stocks {
+            writeln!(f, "  - {entry}")?;
+        }
+        Ok(())
     }
 }
 
@@ -382,5 +418,32 @@ mod tests {
         assert!(available.contains(&color_by_name("Blue")));
         assert!(!available.contains(&color_by_name("Black")));
         assert!(!available.contains(&color_by_name("White")));
+    }
+
+    #[test]
+    fn display_formats_limited_unlimited_and_empty_inventory() {
+        let red = color_by_name("Red");
+        let white = color_by_name("White");
+
+        let inv = Inventory {
+            stocks: vec![
+                ColorStock {
+                    color: red,
+                    stock: Stock::Limited(4),
+                },
+                ColorStock {
+                    color: white,
+                    stock: Stock::Unlimited,
+                },
+            ],
+        };
+
+        let output = inv.to_string();
+        assert!(output.starts_with("Inventory (2 colors, unlimited tiles):"));
+        assert!(output.contains("  - Red: 4\n"));
+        assert!(output.contains("  - White: unlimited\n"));
+
+        let empty = Inventory { stocks: vec![] };
+        assert_eq!(empty.to_string(), "Inventory (0 colors): <empty>");
     }
 }
