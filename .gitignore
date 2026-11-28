@@ -1,2 +1,6 @@
 /target
 .idea/
+/LPub3D/
+
+*.ldr
+*.png
