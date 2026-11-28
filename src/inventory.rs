@@ -220,7 +220,7 @@ impl From<&Args> for Inventory {
     ///
     /// - If `value.colors` is `Some`, matching entries are taken (last entry wins if repeated)
     ///   and explicit `0` counts are excluded.
-    /// - Else if `value.preset` is `Some`, entries from that [`ColorPreset`] are used.
+    /// - Else if `value.preset` is `Some`, entries from that [`crate::cli::ColorPreset`] are used.
     /// - Otherwise, all known [`COLORS`] are included with [`Stock::Unlimited`].
     fn from(value: &Args) -> Self {
         let preset_stocks: Option<Vec<ColorStock>> =
