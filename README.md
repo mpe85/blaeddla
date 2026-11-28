@@ -14,6 +14,8 @@ CLI tool in Rust to generate tile mosaics from images and export LDraw (`.ldr`) 
 - **Inventory & Color Constraints:** Supports limited or unlimited per-color quantities and color filtering.
 - **Preview & LDraw Export:** Writes a rendered mosaic preview image alongside a centered LDraw (`.ldr`) model with
   build steps and BOM markers.
+- **Built-in Color Presets:** Includes ready-to-use palettes and stock limits (e.g., for standard mosaic sets) alongside
+  custom color definitions.
 
 ## Installation
 
@@ -35,8 +37,11 @@ cargo build --release
 # Basic mosaic and LDraw export
 blaeddla -i input.png
 
-# Custom dimensions and color stock limits
-blaeddla -i input.png -w 48 -h 48 -c "white:10,red=5,blue"
+# Custom dimensions and color stock limits (-H for height, -h is --help)
+blaeddla -i input.png -w 48 -H 48 -c "white:10,red=5,blue"
+
+# Use a built-in color and inventory preset
+blaeddla -i input.png --preset mosaic-maker
 
 # Also save a preview image
 blaeddla -i input.png --image-output preview.png
