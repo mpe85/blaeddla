@@ -42,6 +42,7 @@ impl From<ResizeFilter> for FilterType {
 
 /// Command-line arguments for generating a mosaic and LDraw build instructions from an image.
 #[derive(Parser, Debug)]
+#[command(version, about)]
 pub struct Args {
     /// Input image path
     #[arg(short, long)]
