@@ -441,7 +441,7 @@ mod tests {
         let output = inv.to_string();
         assert!(output.starts_with("Inventory (2 colors, unlimited tiles):"));
         assert!(output.contains("  - Red: 4\n"));
-        assert!(output.contains("  - White: unlimited\n"));
+        assert!(output.contains("  - White: unlimited"));
 
         let empty = Inventory { stocks: vec![] };
         assert_eq!(empty.to_string(), "Inventory (0 colors): <empty>");

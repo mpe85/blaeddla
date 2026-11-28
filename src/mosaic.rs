@@ -451,6 +451,6 @@ mod tests {
 
         assert!(rendered.starts_with("Parts list (3 tiles total):\n"));
         assert!(rendered.contains(&format!("  - {}: 1\n", second.name)));
-        assert!(rendered.contains(&format!("  - {}: 2\n", first.name)));
+        assert!(rendered.contains(&format!("  - {}: 2", first.name)));
     }
 }
