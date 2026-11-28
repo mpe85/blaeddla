@@ -67,8 +67,16 @@ pub struct Args {
     #[arg(short, long, value_enum, default_value_t = ResizeFilter::Lanczos3)]
     pub filter: ResizeFilter,
 
-    /// Allowed colors with optional counts
-    #[arg(short, long, value_delimiter = ',')]
+    /// Allowed colors with optional counts (comma-separated, e.g. "white:10,red=5,blue")
+    #[arg(
+        short,
+        long,
+        value_delimiter = ',',
+        value_name = "COLOR[:COUNT|=COUNT]",
+        long_help = "Allowed colors with optional counts (comma-separated). \
+                     Entries can omit the count for unlimited stock or specify a count using ':' or '=' \
+                     (e.g. \"white:10,red=5,blue\")."
+    )]
     pub colors: Option<Vec<ColorStock>>,
 
     /// Maximum number of color-swapping passes
