@@ -1,0 +1,50 @@
+# blaeddla
+
+CLI tool in Rust to generate tile mosaics from images and export LDraw (`.ldr`) building instructions.
+
+## Features
+
+- **Oklab Color Matching:** Maps image pixels to palette colors in the perceptual `Oklab` color space.
+- **Regret Ordering & Pairwise Swaps:** Prioritizes high-regret tiles and refines assignments with pairwise swap
+  optimization.
+- **Inventory & Color Constraints:** Supports limited or unlimited per-color quantities and color filtering.
+- **Preview & LDraw Export:** Writes a rendered mosaic preview image alongside a centered LDraw (`.ldr`) model with
+  build steps and BOM markers.
+
+## Installation
+
+From [crates.io](https://crates.io):
+
+```bash
+cargo install blaeddla
+```
+
+Or build from source:
+
+```bash
+cargo build --release
+```
+
+## Usage
+
+```bash
+# Basic mosaic and LDraw export
+blaeddla -i input.png
+
+# Custom dimensions and color stock limits
+blaeddla -i input.png -w 48 -h 48 -c "white:10,red=5,blue"
+
+# Also save a preview image
+blaeddla -i input.png --image-output preview.png
+```
+
+Run `blaeddla --help` to see all available options and flags.
+
+## License
+
+Dual-licensed under either of:
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
+- MIT License ([LICENSE-MIT](LICENSE-MIT))
+
+at your option.
