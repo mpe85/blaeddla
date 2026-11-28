@@ -435,7 +435,7 @@ mod tests {
 
         let mosaic = ColorPreset::MosaicMaker.stocks().unwrap();
         assert_eq!(mosaic.len(), 5);
-        assert!(mosaic.iter().all(|s| s.stock == Stock::Limited(940)));
+        assert!(mosaic.iter().all(|s| s.stock == Stock::Limited(900)));
 
         let basic = ColorPreset::Basic.stocks().unwrap();
         assert_eq!(basic.len(), 17);
