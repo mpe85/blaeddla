@@ -245,9 +245,9 @@ impl Display for Inventory {
             None => "unlimited tiles".to_string(),
         };
 
-        writeln!(f, "Inventory ({} colors, {summary}):", self.stocks.len())?;
+        write!(f, "Inventory ({} colors, {summary}):", self.stocks.len())?;
         for entry in &self.stocks {
-            writeln!(f, "  - {entry}")?;
+            write!(f, "\n  - {entry}")?;
         }
         Ok(())
     }

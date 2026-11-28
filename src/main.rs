@@ -11,7 +11,7 @@ mod mosaic;
 use crate::image::{open_image, save_mosaic_image};
 use crate::inventory::Inventory;
 use crate::ldr::write_ldr_model;
-use crate::mosaic::Mosaic;
+use crate::mosaic::{Mosaic, PartsList};
 use anyhow::{Context, Result};
 use clap::Parser;
 use cli::Args;
@@ -49,6 +49,10 @@ fn main() -> Result<()> {
         "Swap optimization converged after {}.",
         pluralize("pass", passes as isize, true)
     );
+
+    if args.verbose {
+        eprintln!("{}", PartsList::from(&mosaic));
+    }
 
     // Export the LDraw model and optional rendered mosaic preview image
     write_ldr_model(&ldr_output_path, &mosaic)?;

@@ -6,6 +6,9 @@ use itertools::Itertools;
 use palette::color_difference::EuclideanDistance;
 use palette::{IntoColor, Oklab, Srgb};
 use pluralizer::pluralize;
+use std::collections::BTreeMap;
+use std::fmt;
+use std::fmt::{Display, Formatter};
 
 /// Represents a single mosaic cell storing its target color, assigned palette color, and regret score.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -203,10 +206,47 @@ fn regret(original_color: &Oklab, available_colors: &[Color]) -> f32 {
     }
 }
 
+/// Aggregated part counts per color for the generated mosaic.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PartsList {
+    /// Counts keyed by color name (or a sortable key/ID if `Color` implements `Ord`).
+    entries: BTreeMap<String, usize>,
+    total: usize,
+}
+
+impl From<&Mosaic> for PartsList {
+    fn from(mosaic: &Mosaic) -> Self {
+        let mut entries = BTreeMap::new();
+        let mut total = 0;
+
+        for color in mosaic.grid.iter().filter_map(|tile| tile.assigned_color) {
+            *entries.entry(color.name.to_string()).or_insert(0) += 1;
+            total += 1;
+        }
+
+        Self { entries, total }
+    }
+}
+
+impl Display for PartsList {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        if self.entries.is_empty() {
+            return write!(f, "Parts list (0 tiles): <none>");
+        }
+
+        write!(f, "Parts list ({} tiles total):", self.total)?;
+        for (color_name, count) in &self.entries {
+            write!(f, "\n  - {color_name}: {count}")?;
+        }
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::cli::Args;
+    use crate::color::COLORS;
     use clap::Parser;
 
     fn sample_colors() -> (Color, Color) {
@@ -376,5 +416,41 @@ mod tests {
         assert_eq!(mosaic.improve_with_swaps(0), 0);
         assert_eq!(mosaic.grid[(0, 0)].assigned_color, Some(blue));
         assert_eq!(mosaic.grid[(0, 1)].assigned_color, Some(red));
+    }
+
+    #[test]
+    fn parts_list_counts_and_formats_sorted_by_color() {
+        let first = COLORS[0];
+        let second = COLORS[1];
+        let dummy_oklab = Srgb::new(0u8, 0, 0).into_format::<f32>().into_color();
+
+        let grid = Grid::from_vec(
+            vec![
+                Tile {
+                    original_color: dummy_oklab,
+                    assigned_color: Some(first),
+                    regret: 0.0,
+                },
+                Tile {
+                    original_color: dummy_oklab,
+                    assigned_color: Some(second),
+                    regret: 0.0,
+                },
+                Tile {
+                    original_color: dummy_oklab,
+                    assigned_color: Some(first),
+                    regret: 0.0,
+                },
+            ],
+            3,
+        );
+        let mosaic = Mosaic { grid };
+
+        let parts = PartsList::from(&mosaic);
+        let rendered = parts.to_string();
+
+        assert!(rendered.starts_with("Parts list (3 tiles total):\n"));
+        assert!(rendered.contains(&format!("  - {}: 1\n", second.name)));
+        assert!(rendered.contains(&format!("  - {}: 2\n", first.name)));
     }
 }
