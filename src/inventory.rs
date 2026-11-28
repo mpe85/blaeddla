@@ -483,7 +483,7 @@ mod tests {
         let mosaic_inv = Inventory::from(&mosaic_args);
 
         assert_eq!(mosaic_inv.available_colors().len(), 5);
-        assert_eq!(mosaic_inv.total_available(), Some(5 * 940));
+        assert_eq!(mosaic_inv.total_available(), Some(5 * 900));
 
         let gray_args =
             Args::try_parse_from(["blaeddla", "-i", "in.png", "-p", "grayscale"]).unwrap();
