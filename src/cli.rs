@@ -40,6 +40,18 @@ impl From<ResizeFilter> for FilterType {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum ColorPreset {
+    /// Colors currently in production and readily available for 1x1 plates (3024)
+    Available,
+    /// Compact 16-color palette for smaller mosaics
+    Basic,
+    /// 4-color monochrome palette (White, Light/Dark Bluish Gray, Black)
+    Grayscale,
+    /// Official 5-color palette of LEGO Mosaic Maker / Personalised Mosaic Portrait (40179)
+    MosaicMaker,
+}
+
 /// Command-line arguments for generating a mosaic and LDraw build instructions from an image.
 #[derive(Parser, Debug)]
 #[command(version, about)]
@@ -76,9 +88,14 @@ pub struct Args {
         value_name = "COLOR[:COUNT|=COUNT]",
         long_help = "Allowed colors with optional counts (comma-separated). \
                      Entries can omit the count for unlimited stock or specify a count using ':' or '=' \
-                     (e.g. \"white:10,red=5,blue\")."
+                     (e.g. \"white:10,red=5,blue\").",
+        conflicts_with = "preset"
     )]
     pub colors: Option<Vec<ColorStock>>,
+
+    /// Use a predefined color palette
+    #[arg(short, long, value_enum, conflicts_with = "colors")]
+    pub preset: Option<ColorPreset>,
 
     /// Maximum number of color-swapping passes
     #[arg(short = 'n', long, default_value_t = 10)]
@@ -143,6 +160,7 @@ mod tests {
         assert_eq!(args.height, 32);
         assert!(matches!(args.filter, ResizeFilter::Lanczos3));
         assert_eq!(args.colors, None);
+        assert_eq!(args.preset, None);
         assert_eq!(args.max_passes, 10);
     }
 
@@ -243,5 +261,51 @@ mod tests {
             FilterType::from(ResizeFilter::Lanczos3),
             FilterType::Lanczos3
         );
+    }
+
+    #[test]
+    fn parses_all_color_presets() {
+        let cases = [
+            ("available", ColorPreset::Available),
+            ("basic", ColorPreset::Basic),
+            ("grayscale", ColorPreset::Grayscale),
+            ("mosaic-maker", ColorPreset::MosaicMaker),
+        ];
+
+        for (flag_value, expected) in cases {
+            let short = Args::try_parse_from(["blaeddla", "-i", "a.png", "-p", flag_value])
+                .expect("short preset flag should parse");
+            assert_eq!(short.preset, Some(expected));
+            assert_eq!(short.colors, None);
+
+            let long = Args::try_parse_from(["blaeddla", "-i", "a.png", "--preset", flag_value])
+                .expect("long preset flag should parse");
+            assert_eq!(long.preset, Some(expected));
+            assert_eq!(long.colors, None);
+        }
+    }
+
+    #[test]
+    fn rejects_combining_preset_and_colors() {
+        let conflict = Args::try_parse_from([
+            "blaeddla",
+            "-i",
+            "a.png",
+            "--preset",
+            "grayscale",
+            "--colors",
+            "white,black",
+        ]);
+        assert!(conflict.is_err());
+
+        let short_conflict =
+            Args::try_parse_from(["blaeddla", "-i", "a.png", "-p", "basic", "-c", "red:5"]);
+        assert!(short_conflict.is_err());
+    }
+
+    #[test]
+    fn rejects_invalid_preset_name() {
+        let invalid = Args::try_parse_from(["blaeddla", "-i", "a.png", "--preset", "unknown"]);
+        assert!(invalid.is_err());
     }
 }
