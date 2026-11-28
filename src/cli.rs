@@ -83,6 +83,10 @@ pub struct Args {
     /// Maximum number of color-swapping passes
     #[arg(short = 'n', long, default_value_t = 10)]
     pub max_passes: u8,
+
+    /// Print detailed diagnostics, inventory, and parts list
+    #[arg(short, long, default_value_t = false)]
+    pub verbose: bool,
 }
 
 impl Args {
