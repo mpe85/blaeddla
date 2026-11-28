@@ -1,4 +1,4 @@
-use crate::inventory::ColorStock;
+use crate::inventory::{ColorStock, ColorStockParseError, Stock};
 use clap::{Parser, ValueEnum};
 use image::imageops::FilterType;
 use std::path::{Path, PathBuf};
@@ -44,12 +44,106 @@ impl From<ResizeFilter> for FilterType {
 pub enum ColorPreset {
     /// Colors currently in production and readily available for 1x1 plates (3024)
     Available,
-    /// Compact 16-color palette for smaller mosaics
+    /// Compact 17-color palette for smaller mosaics
     Basic,
     /// 4-color monochrome palette (White, Light/Dark Bluish Gray, Black)
     Grayscale,
     /// Official 5-color palette of LEGO Mosaic Maker / Personalised Mosaic Portrait (40179)
     MosaicMaker,
+}
+
+impl ColorPreset {
+    /// Resolves this preset into [`ColorStock`] entries.
+    pub fn stocks(self) -> Result<Vec<ColorStock>, ColorStockParseError> {
+        let items: &[(&str, Stock)] = match self {
+            Self::Grayscale => &[
+                ("white", Stock::Unlimited),
+                ("light-bluish-gray", Stock::Unlimited),
+                ("dark-bluish-gray", Stock::Unlimited),
+                ("black", Stock::Unlimited),
+            ],
+            Self::MosaicMaker => &[
+                ("white", Stock::Limited(900)),
+                ("light-bluish-gray", Stock::Limited(900)),
+                ("dark-bluish-gray", Stock::Limited(900)),
+                ("black", Stock::Limited(900)),
+                ("yellow", Stock::Limited(900)),
+            ],
+            Self::Basic => &[
+                ("white", Stock::Unlimited),
+                ("light-bluish-gray", Stock::Unlimited),
+                ("dark-bluish-gray", Stock::Unlimited),
+                ("black", Stock::Unlimited),
+                ("yellow", Stock::Unlimited),
+                ("bright-light-orange", Stock::Unlimited),
+                ("orange", Stock::Unlimited),
+                ("red", Stock::Unlimited),
+                ("dark-red", Stock::Unlimited),
+                ("tan", Stock::Unlimited),
+                ("reddish-brown", Stock::Unlimited),
+                ("lime", Stock::Unlimited),
+                ("green", Stock::Unlimited),
+                ("dark-green", Stock::Unlimited),
+                ("medium-azure", Stock::Unlimited),
+                ("blue", Stock::Unlimited),
+                ("dark-blue", Stock::Unlimited),
+            ],
+            Self::Available => &[
+                ("white", Stock::Unlimited),
+                ("light-bluish-gray", Stock::Unlimited),
+                ("dark-bluish-gray", Stock::Unlimited),
+                ("black", Stock::Unlimited),
+                ("bright-light-yellow", Stock::Unlimited),
+                ("yellow", Stock::Unlimited),
+                ("vibrant-yellow", Stock::Unlimited),
+                ("bright-light-orange", Stock::Unlimited),
+                ("orange", Stock::Unlimited),
+                ("dark-orange", Stock::Unlimited),
+                ("reddish-orange", Stock::Unlimited),
+                ("coral", Stock::Unlimited),
+                ("red", Stock::Unlimited),
+                ("dark-red", Stock::Unlimited),
+                ("tan", Stock::Unlimited),
+                ("dark-tan", Stock::Unlimited),
+                ("medium-tan", Stock::Unlimited),
+                ("light-nougat", Stock::Unlimited),
+                ("nougat", Stock::Unlimited),
+                ("medium-nougat", Stock::Unlimited),
+                ("sienna", Stock::Unlimited),
+                ("umber", Stock::Unlimited),
+                ("reddish-brown", Stock::Unlimited),
+                ("dark-brown", Stock::Unlimited),
+                ("yellowish-green", Stock::Unlimited),
+                ("lime", Stock::Unlimited),
+                ("bright-green", Stock::Unlimited),
+                ("green", Stock::Unlimited),
+                ("dark-green", Stock::Unlimited),
+                ("olive-green", Stock::Unlimited),
+                ("sand-green", Stock::Unlimited),
+                ("dark-turquoise", Stock::Unlimited),
+                ("bright-light-blue", Stock::Unlimited),
+                ("light-aqua", Stock::Unlimited),
+                ("medium-azure", Stock::Unlimited),
+                ("dark-azure", Stock::Unlimited),
+                ("medium-blue", Stock::Unlimited),
+                ("blue", Stock::Unlimited),
+                ("dark-blue", Stock::Unlimited),
+                ("sand-blue", Stock::Unlimited),
+                ("bright-pink", Stock::Unlimited),
+                ("dark-pink", Stock::Unlimited),
+                ("magenta", Stock::Unlimited),
+                ("lavender", Stock::Unlimited),
+                ("medium-lavender", Stock::Unlimited),
+                ("dark-purple", Stock::Unlimited),
+                ("blue-violet", Stock::Unlimited),
+            ],
+        };
+
+        items
+            .iter()
+            .map(|&(name, stock)| ColorStock::try_from_name(name, stock))
+            .collect()
+    }
 }
 
 /// Command-line arguments for generating a mosaic and LDraw build instructions from an image.
@@ -307,5 +401,47 @@ mod tests {
     fn rejects_invalid_preset_name() {
         let invalid = Args::try_parse_from(["blaeddla", "-i", "a.png", "--preset", "unknown"]);
         assert!(invalid.is_err());
+    }
+
+    #[test]
+    fn preset_stocks_resolve_valid_unique_colors_and_limits() {
+        use crate::inventory::Stock;
+        use std::collections::HashSet;
+
+        let all_presets = [
+            ColorPreset::Available,
+            ColorPreset::Basic,
+            ColorPreset::Grayscale,
+            ColorPreset::MosaicMaker,
+        ];
+
+        for preset in all_presets {
+            let stocks = preset
+                .stocks()
+                .unwrap_or_else(|err| panic!("preset {preset:?} should resolve cleanly: {err}"));
+            assert!(!stocks.is_empty());
+
+            let unique_names: HashSet<&str> = stocks.iter().map(|s| s.color.name).collect();
+            assert_eq!(
+                unique_names.len(),
+                stocks.len(),
+                "duplicate color found in preset {preset:?}"
+            );
+        }
+
+        let gray = ColorPreset::Grayscale.stocks().unwrap();
+        assert_eq!(gray.len(), 4);
+        assert!(gray.iter().all(|s| s.stock == Stock::Unlimited));
+
+        let mosaic = ColorPreset::MosaicMaker.stocks().unwrap();
+        assert_eq!(mosaic.len(), 5);
+        assert!(mosaic.iter().all(|s| s.stock == Stock::Limited(940)));
+
+        let basic = ColorPreset::Basic.stocks().unwrap();
+        assert_eq!(basic.len(), 17);
+        assert!(basic.iter().all(|s| s.stock == Stock::Unlimited));
+
+        let available = ColorPreset::Available.stocks().unwrap();
+        assert!(available.iter().all(|s| s.stock == Stock::Unlimited));
     }
 }

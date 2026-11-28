@@ -115,6 +115,14 @@ pub struct ColorStock {
     pub stock: Stock,
 }
 
+impl ColorStock {
+    /// Creates a [`ColorStock`] from a color name and its stock availability.
+    pub fn try_from_name(name: &str, stock: Stock) -> Result<Self, ColorStockParseError> {
+        let color: Color = name.parse()?;
+        Ok(Self { color, stock })
+    }
+}
+
 impl FromStr for ColorStock {
     type Err = ColorStockParseError;
 
@@ -210,24 +218,29 @@ impl Inventory {
 impl From<&Args> for Inventory {
     /// Builds an [`Inventory`] from CLI [`Args`].
     ///
-    /// If `value.colors` is `None`, all known [`COLORS`] are included with [`Stock::Unlimited`].
-    /// Otherwise, matching entries are taken (last entry wins if repeated) and explicit `0`
-    /// counts are excluded.
+    /// - If `value.colors` is `Some`, matching entries are taken (last entry wins if repeated)
+    ///   and explicit `0` counts are excluded.
+    /// - Else if `value.preset` is `Some`, entries from that [`ColorPreset`] are used.
+    /// - Otherwise, all known [`COLORS`] are included with [`Stock::Unlimited`].
     fn from(value: &Args) -> Self {
+        let preset_stocks: Option<Vec<ColorStock>> =
+            value.preset.and_then(|preset| preset.stocks().ok());
+        let active_stocks = value.colors.as_deref().or(preset_stocks.as_deref());
+
         Self {
             stocks: COLORS
                 .iter()
                 .copied()
                 .filter_map(|color| {
-                    match &value.colors {
-                        Some(explicit_colors) => explicit_colors
+                    let stock = match active_stocks {
+                        Some(entries) => entries
                             .iter()
                             .rfind(|entry| entry.color == color)
                             .map(|entry| entry.stock)
-                            .filter(|&stock| stock != Stock::Limited(0)),
-                        None => Some(Stock::Unlimited),
-                    }
-                    .map(|stock| ColorStock { color, stock })
+                            .filter(|&stock| stock != Stock::Limited(0))?,
+                        None => Stock::Unlimited,
+                    };
+                    Some(ColorStock { color, stock })
                 })
                 .collect(),
         }
@@ -445,5 +458,38 @@ mod tests {
 
         let empty = Inventory { stocks: vec![] };
         assert_eq!(empty.to_string(), "Inventory (0 colors): <empty>");
+    }
+
+    #[test]
+    fn color_stock_try_from_name_handles_limits_unlimited_and_errors() {
+        let limited = ColorStock::try_from_name("red", Stock::Limited(25)).unwrap();
+        assert_eq!(limited.color, color_by_name("Red"));
+        assert_eq!(limited.stock, Stock::Limited(25));
+
+        let unlimited = ColorStock::try_from_name("white", Stock::Unlimited).unwrap();
+        assert_eq!(unlimited.color, color_by_name("White"));
+        assert_eq!(unlimited.stock, Stock::Unlimited);
+
+        assert!(matches!(
+            ColorStock::try_from_name("no-such-color", Stock::Unlimited).unwrap_err(),
+            ColorStockParseError::Color(ColorParseError::UnknownColor { .. })
+        ));
+    }
+
+    #[test]
+    fn inventory_from_args_applies_presets_including_limits() {
+        let mosaic_args =
+            Args::try_parse_from(["blaeddla", "-i", "in.png", "--preset", "mosaic-maker"]).unwrap();
+        let mosaic_inv = Inventory::from(&mosaic_args);
+
+        assert_eq!(mosaic_inv.available_colors().len(), 5);
+        assert_eq!(mosaic_inv.total_available(), Some(5 * 940));
+
+        let gray_args =
+            Args::try_parse_from(["blaeddla", "-i", "in.png", "-p", "grayscale"]).unwrap();
+        let gray_inv = Inventory::from(&gray_args);
+
+        assert_eq!(gray_inv.available_colors().len(), 4);
+        assert_eq!(gray_inv.total_available(), None);
     }
 }
