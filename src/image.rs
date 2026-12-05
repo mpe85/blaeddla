@@ -118,8 +118,8 @@ mod tests {
 
     #[test]
     fn save_mosaic_image_writes_assigned_colors_and_magenta_for_unassigned() {
-        let color_a = Color::new("Test Red", [201, 26, 9], 4);
-        let color_b = Color::new("Test Blue", [0, 85, 191], 1);
+        let color_a = Color::new("Test Red", &[], [201, 26, 9], 4);
+        let color_b = Color::new("Test Blue", &[], [0, 85, 191], 1);
         let dummy_oklab: Oklab = Srgb::new(128u8, 128, 128).into_format::<f32>().into_color();
 
         let tiles = vec![

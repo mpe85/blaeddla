@@ -250,8 +250,8 @@ mod tests {
     use clap::Parser;
 
     fn sample_colors() -> (Color, Color) {
-        let red = Color::new("Red", [201, 26, 9], 4);
-        let blue = Color::new("Blue", [0, 85, 191], 1);
+        let red = "Red".parse().expect("Red should parse from COLORS");
+        let blue = "Blue".parse().expect("Blue should parse from COLORS");
         (red, blue)
     }
 

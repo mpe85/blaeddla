@@ -203,8 +203,8 @@ mod tests {
 
     #[test]
     fn write_ldr_model_generates_header_steps_and_bom() {
-        let red = Color::new("Red", [201, 26, 9], 4);
-        let blue = Color::new("Blue", [0, 85, 191], 1);
+        let red = Color::new("Red", &[], [201, 26, 9], 4);
+        let blue = Color::new("Blue", &[], [0, 85, 191], 1);
         let oklab = dummy_oklab();
 
         let grid = Grid::from_vec(
@@ -264,7 +264,7 @@ mod tests {
         let grid = Grid::from_vec(
             vec![Tile {
                 original_color: dummy_oklab(),
-                assigned_color: Some(Color::new("Black", [5, 19, 29], 0)),
+                assigned_color: Some(Color::new("Black", &[], [5, 19, 29], 0)),
                 regret: 0.0,
             }],
             1,
