@@ -204,7 +204,7 @@ dependencies = [
 
 [[package]]
 name = "blaeddla"
-version = "0.1.2"
+version = "0.1.3-dev"
 dependencies = [
  "anyhow",
  "clap",
