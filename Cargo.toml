@@ -15,7 +15,7 @@ clap = { version = "4", features = ["derive"] }
 convert_case = "0.12"
 grid = "1"
 image = "0.25"
-itertools = "0.15"
+itertools = "0.16"
 palette = "0.7"
 pluralizer = "0.6"
 thiserror = "2"
